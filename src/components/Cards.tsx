@@ -15,7 +15,9 @@ export function jobLine(doc: Doc, n = 200): string {
   const job =
     doc.body.match(/\*\*The (?:job|moment|problem):\*\*\s*([^\n]+)/) ??
     doc.body.match(/^\|\s*\*\*The (?:job|moment|problem)\*\*\s*\|\s*([^\n]+?)\s*\|?\s*$/m); // v3 header table row
-  const what = doc.body.match(/\*\*What it is:\*\*\s*([^\n]+)/);
+  const what =
+    doc.body.match(/\*\*What (?:it|they|this(?: part| page| guide| meeting)?) (?:is|are)[:.]\*\*:?\s*([^\n]+)/) ??
+    doc.body.match(/^##\s+What (?:it|they|this(?: part| page| guide| meeting)?) (?:is|are)\s*\n+\s*([^\n#][^\n]*)/m); // v3 deep dives
   const line = job?.[1] ?? what?.[1];
   const s = plainText(line ?? doc.body.replace(/^#.*$/m, ""));
   const first = s.split(/(?<=[.!?])\s+(?=[A-Z])/)[0];
@@ -30,7 +32,11 @@ export function caseSummary(doc: Doc, n = 260): string {
 
 /** "Clay: founder advocacy" → "Founder advocacy". Splits on ": " so "1:1s: feedback" → "Feedback". */
 export function tacticTitle(doc: Doc): string {
-  return cap(doc.title.replace(/^.*?:\s+/, "")) || doc.title;
+  const m = doc.title.match(/^(.*?):\s+(.*)$/);
+  if (!m) return doc.title;
+  // "The ELT pipeline review: a meeting guide": the page type is the badge's job, so keep the name.
+  if (/^(?:an?\s+)?(?:meeting guide|reference(?: catalogue)?)$/i.test(m[2])) return cap(m[1]);
+  return cap(m[2]) || doc.title;
 }
 
 export function PlaybookCards({ docs, hubs }: { docs: Doc[]; hubs: Doc[] }) {
