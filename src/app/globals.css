@@ -258,6 +258,7 @@ a.row:hover .t, .row .t a:hover { color: var(--pine); text-decoration: none; }
 .doc-layout { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 64px; }
 .doc-aside { position: sticky; top: calc(48px + var(--banner-h)); align-self: start; font-size: 14.5px; }
 .doc-aside h2 { font-size: 14px; font-weight: 600; color: var(--ink); margin: 0 0 10px; }
+.doc-aside h2:not(:first-child) { margin-top: 28px; }
 .doc-aside a { display: block; padding: 5px 0 5px 12px; color: var(--ink-muted); border-left: 1px solid var(--line); }
 .doc-aside a.current { color: var(--pine); font-weight: 600; border-left-color: var(--pine); }
 @media (max-width: 1120px) { .doc-layout { grid-template-columns: minmax(0, 1fr); gap: 40px; } .doc-aside { position: static; order: -1; } }

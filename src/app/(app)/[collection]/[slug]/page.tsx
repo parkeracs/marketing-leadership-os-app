@@ -62,6 +62,21 @@ export default async function DocPage({ params }: { params: Promise<Params> }) {
       : [];
   const hub = family.find((f) => f.name === hubName);
 
+  // Case studies <-> playbooks, both driven by each case study's related_playbooks
+  const relatedNames = (c: { data: Record<string, unknown> }) => asList(c.data.related_playbooks).map((r) => unlink(r));
+  const relatedPlaybooks =
+    key === "case-studies"
+      ? relatedNames(doc).map((n) => docsIn("playbooks").find((p) => p.name === n)).filter((p): p is NonNullable<typeof p> => Boolean(p))
+      : [];
+  const pageNames = key === "playbooks" ? (doc.name === hubName ? family.map((f) => f.name) : [doc.name]) : [];
+  const caseStudies =
+    key === "playbooks"
+      ? docsIn("case-studies")
+          .filter((c) => relatedNames(c).some((n) => pageNames.includes(n)))
+          .sort((a, b2) => String(a.data.company ?? a.title).localeCompare(String(b2.data.company ?? b2.title)))
+      : [];
+  const hasAside = family.length > 1 || relatedPlaybooks.length > 0 || caseStudies.length > 0;
+
   const back =
     parentName && hub
       ? { href: `/playbooks/${hub.slug}`, label: hub.title }
@@ -168,7 +183,7 @@ export default async function DocPage({ params }: { params: Promise<Params> }) {
         </p>
       )}
 
-      <div className={family.length > 1 ? "doc-layout" : ""}>
+      <div className={hasAside ? "doc-layout" : ""}>
         <div>
           <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />
           {key === "martech-categories" && (
@@ -186,14 +201,38 @@ export default async function DocPage({ params }: { params: Promise<Params> }) {
             </div>
           )}
         </div>
-        {family.length > 1 && (
+        {hasAside && (
           <aside className="doc-aside">
-            <h2>In this playbook</h2>
-            {family.map((f) => (
-              <Link key={f.slug} href={`/playbooks/${f.slug}`} className={f.slug === doc.slug ? "current" : ""}>
-                {f.name === hubName ? "Overview" : tacticTitle(f)}
-              </Link>
-            ))}
+            {family.length > 1 && (
+              <>
+                <h2>In this playbook</h2>
+                {family.map((f) => (
+                  <Link key={f.slug} href={`/playbooks/${f.slug}`} className={f.slug === doc.slug ? "current" : ""}>
+                    {f.name === hubName ? "Overview" : tacticTitle(f)}
+                  </Link>
+                ))}
+              </>
+            )}
+            {caseStudies.length > 0 && (
+              <>
+                <h2>Seen in practice</h2>
+                {caseStudies.map((c) => (
+                  <Link key={c.slug} href={`/case-studies/${c.slug}`} title={c.title}>
+                    {String(c.data.company ?? c.title)}
+                  </Link>
+                ))}
+              </>
+            )}
+            {relatedPlaybooks.length > 0 && (
+              <>
+                <h2>Run the full play</h2>
+                {relatedPlaybooks.map((p) => (
+                  <Link key={p.slug} href={`/playbooks/${p.slug}`}>
+                    {p.title}
+                  </Link>
+                ))}
+              </>
+            )}
           </aside>
         )}
       </div>
